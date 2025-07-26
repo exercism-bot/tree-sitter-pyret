@@ -559,3 +559,47 @@ type Foo<a, b> = a
       (ann
         (name_ann
           (name))))))
+
+===========
+Constructor
+===========
+
+[list: 1, 2, 3]
+
+---
+
+(source_file
+  (block
+    (construct_expr
+      (id_expr
+        (id_expr))
+      (prim_expr
+        (num_expr
+          (number)))
+      (prim_expr
+        (num_expr
+          (number)))
+      (prim_expr
+        (num_expr
+          (number))))))
+
+========
+dot expr
+========
+
+{ x: 1 }.x
+
+-----
+
+(source_file
+  (block
+    (dot_expr
+      (obj_expr
+        (obj_fields
+          (obj_field
+            (key
+              (name))
+            (prim_expr
+              (num_expr
+                (number))))))
+      (name))))

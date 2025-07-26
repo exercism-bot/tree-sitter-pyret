@@ -1,0 +1,139 @@
+=====
+Explicit
+=====
+
+check:
+  ([set: 1, 2, 1]).member(2) is true
+  ([set: 1, 2, 3, 2]).member(3) is true
+end
+
+---
+
+(source_file
+  (block
+    (check_expr
+      (block
+        (check_test
+          (app_expr
+            (dot_expr
+              (paren_expr
+                (construct_expr
+                  (id_expr
+                    (id_expr))
+                  (prim_expr
+                    (num_expr
+                      (number)))
+                  (prim_expr
+                    (num_expr
+                      (number)))
+                  (prim_expr
+                    (num_expr
+                      (number)))))
+              (name))
+            (app_args
+              (comma_binops
+                (prim_expr
+                  (num_expr
+                    (number))))))
+          (check_op)
+          (prim_expr
+            (bool_expr)))
+        (check_test
+          (app_expr
+            (dot_expr
+              (paren_expr
+                (construct_expr
+                  (id_expr
+                    (id_expr))
+                  (prim_expr
+                    (num_expr
+                      (number)))
+                  (prim_expr
+                    (num_expr
+                      (number)))
+                  (prim_expr
+                    (num_expr
+                      (number)))
+                  (prim_expr
+                    (num_expr
+                      (number)))))
+              (name))
+            (app_args
+              (comma_binops
+                (prim_expr
+                  (num_expr
+                    (number))))))
+          (check_op)
+          (prim_expr
+            (bool_expr)))))))
+
+=====
+Precedence Regression In pyret-lang tests/pyret/test-sets.arr
+=====
+
+check:
+  [set: 1, 2, 1].member(2) is true
+
+  [set: 1, 2, 3, 2].member(3) is true
+end
+
+---
+
+(source_file
+  (block
+    (check_expr
+      (block
+        (check_test
+          (app_expr
+            (dot_expr
+              (construct_expr
+                (id_expr
+                  (id_expr))
+                (prim_expr
+                  (num_expr
+                    (number)))
+                (prim_expr
+                  (num_expr
+                    (number)))
+                (prim_expr
+                  (num_expr
+                    (number))))
+              (name))
+            (app_args
+              (comma_binops
+                (prim_expr
+                  (num_expr
+                    (number))))))
+          (check_op)
+          (prim_expr
+            (bool_expr)))
+        (check_test
+          (app_expr
+            (dot_expr
+              (construct_expr
+                (id_expr
+                  (id_expr))
+                (prim_expr
+                  (num_expr
+                    (number)))
+                (prim_expr
+                  (num_expr
+                    (number)))
+                (prim_expr
+                  (num_expr
+                    (number)))
+                (prim_expr
+                  (num_expr
+                    (number))))
+              (name))
+            (app_args
+              (comma_binops
+                (prim_expr
+                  (num_expr
+                    (number))))))
+          (check_op)
+          (prim_expr
+            (bool_expr)))))))
+
+
+

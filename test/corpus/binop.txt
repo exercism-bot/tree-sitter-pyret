@@ -1,0 +1,60 @@
+====
+Plus
+====
+
+1 + 2
+
+----
+
+(source_file
+  (block
+    (prim_expr
+      (num_expr
+        (number)))
+    (binop)
+    (prim_expr
+      (num_expr
+        (number)))))
+
+=====
+Minus
+=====
+
+1 - 2
+
+----
+
+(source_file
+  (block
+    (prim_expr
+      (num_expr
+        (number)))
+    (binop)
+    (prim_expr
+      (num_expr
+        (number)))))
+
+=====
+Times
+=====
+
+1 * 2
+
+-----
+
+(source_file
+  (block
+    (prim_expr
+      (num_expr
+        (number)))
+    (binop)
+    (prim_expr
+      (num_expr
+        (number)))))
+
+==========
+Divided By
+==========
+
+1 / 2
+

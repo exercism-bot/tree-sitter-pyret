@@ -25,14 +25,19 @@
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 
-const PREC = {
-  Call: 15,
-  Binary: 10,
-};
-
 // prettier-ignore
 module.exports = grammar({
   name: "pyret",
+
+  conflicts: $ => [
+    // After a `_expr binop _expr` followed by '[' we can't statically know if:
+    // - the `_binop_expr` is complete and '[' starts a *new* `construct_expr`
+    // - the second `_expr` should become a `bracket_expr` that *continues*
+    //   the `_binop_expr`
+    // so we must explore both branches until we meet a ':' or finish the
+    // bracket expression
+    [$.bracket_expr, $._binop_expr]
+  ],
 
   extras: $ => [
     /\s/,
@@ -261,10 +266,14 @@ module.exports = grammar({
       optional($.where_clause),
       "end",
     ),
-    fun_header: $ => seq(optional($.ty_params), $.args, optional($.return_ann)), // bad-arg choice elided
+    fun_header: $ => seq(
+      optional($.ty_params),
+      $.args, // bad-arg choice elided
+      optional($.return_ann)
+    ),
     ty_params: $ => seq(
       alias(choice($.langle, $.lt), "<"),
-      $.comma_names, 
+      $.comma_names,
       alias(choice($.rangle, $.gt), ">"),
     ),
     args: $ => seq(
@@ -299,8 +308,8 @@ module.exports = grammar({
         $.check_op_postfix,
         optional(seq("because", $._binop_expr))
       ),
-      // NOTE: I don't use this case and instead allow _binop_expr as a stmt
-      // $._binop_expr,
+      // NOTE: Omits a case of just `$._binop_expr` here, and instead allow
+      // `_binop_expr` as a stmt
     ),
 
     data_expr: $ => seq(
@@ -344,7 +353,7 @@ module.exports = grammar({
       "end",
     ),
 
-    _binop_expr: $ => seq($._expr, repeat(seq($.binop, $._expr))),
+    _binop_expr: $ => prec.left(seq($._expr, repeat(seq($.binop, $._expr)))),
 
     // TODO: ops should be surrounded by ws, should we care if not ambiguous?
     binop: $ => choice(
@@ -368,22 +377,14 @@ module.exports = grammar({
       $.prim_expr,
       $.lambda_expr,
       $.method_expr,
-      $.app_expr,
       $.obj_expr,
       $.tuple_expr,
-      $.tuple_get,
-      $.dot_expr,
       $.template_expr,
-      $.bracket_expr,
-      $.get_bang_expr,
-      $.update_expr,
-      $.extend_expr,
       $.if_expr,
       $.if_pipe_expr,
       $.cases_expr,
       $.for_expr,
       $.user_block_expr,
-      $.inst_expr,
       $.multi_let_expr,
       $.letrec_expr,
       $.type_let_expr,
@@ -397,6 +398,16 @@ module.exports = grammar({
       $.table_expr,
       $.load_table_expr,
       $.reactor_expr,
+
+      // following are left-recursive and must use `prec.left`
+      $.app_expr,
+      $.tuple_get_expr,
+      $.dot_expr,
+      $.bracket_expr,
+      $.get_bang_expr,
+      $.update_expr,
+      $.extend_expr,
+      $.inst_expr,
     ),
 
     template_expr: $ => "...",
@@ -456,7 +467,10 @@ module.exports = grammar({
       "end",
     ),
 
-    app_expr: $ => seq($._expr, $.app_args),
+    app_expr: $ => prec.left(seq(
+      $._expr,
+      $.app_args
+    )),
 
     app_args: $ => seq(
       alias($.paren_no_space, "("),
@@ -468,20 +482,20 @@ module.exports = grammar({
     ),
     trailing_comma_binops: $ => seq($.comma_binops, optional(",")),
 
-    inst_expr: $ => seq(
-      $._expr, 
+    inst_expr: $ => prec.left(seq(
+      $._expr,
       alias($.langle, "<"),
-      $.ann, 
+      $.ann,
       repeat(seq(",", $.ann)),
       alias(choice($.rangle, $.gt), ">")
-    ),
+    )),
 
     tuple_expr: $ => seq("{", $.tuple_fields, "}"),
     tuple_fields: $ => seq(
       $._binop_expr, repeat(seq(";", $._binop_expr)), optional(";")
     ),
 
-    tuple_get: $ => seq($._expr, ".", "{", $.number, "}"),
+    tuple_get_expr: $ => prec.left(seq($._expr, ".", "{", $.number, "}")),
 
 
     obj_expr: $ => choice(
@@ -556,13 +570,13 @@ module.exports = grammar({
     // TODO: see the note in the bnf, can we handle this better in tree-sitter?
     reactor_expr: $ => seq("reactor", ":", $.fields, "end"),
 
-    dot_expr: $ => seq($._expr, ".", $.name),
-    bracket_expr: $ => prec(PREC.Call, seq($._expr, "[", $._binop_expr, "]")),
+    dot_expr: $ => prec.left(seq($._expr, ".", $.name)),
+    bracket_expr: $ => prec.left(seq($._expr, "[", $._binop_expr, "]")),
 
-    get_bang_expr: $ => seq($._expr, "!", $.name),
+    get_bang_expr: $ => prec.left(seq($._expr, "!", $.name)),
 
-    extend_expr: $ => seq($._expr, ".", "{", $.fields, "}"),
-    update_expr: $ => seq($._expr, "!", "{", $.fields, "}"),
+    extend_expr: $ => prec.left(seq($._expr, ".", "{", $.fields, "}")),
+    update_expr: $ => prec.left(seq($._expr,"!", "{", $.fields, "}")),
 
     if_expr: $ => seq(
       "if",
@@ -586,7 +600,8 @@ module.exports = grammar({
     cases_binding: $ => seq(optional("ref"), $.binding),
     cases_args: $ => seq(
       alias($.paren_no_space, "("),
-      optional(seq($.cases_binding, repeat(seq(",", $.cases_binding)), ")"))
+      optional(seq($.cases_binding, repeat(seq(",", $.cases_binding)))),
+      ")"
     ),
     cases_expr: $ => seq(
       "cases",
@@ -716,9 +731,9 @@ module.exports = grammar({
     ),
 
     app_ann: $ => seq(
-      choice($.name_ann, $.dot_ann), 
-      alias($.langle, "<"), 
-      $.comma_anns, 
+      choice($.name_ann, $.dot_ann),
+      alias($.langle, "<"),
+      $.comma_anns,
       alias(choice($.rangle, $.gt), ">")
     ),
 
@@ -784,7 +799,7 @@ module.exports = grammar({
     )),
 
     line_comment: $ => token(seq("#", /.*/)),
-    // TODO: deal with nested multi-line comments
+    // FIXME: deal with nested multi-line comments
     block_comment: $ => token(prec(1, seq("#|", repeat(choice(/[^|]/, /\|[^#]/)), "|#"))),
   },
 });
