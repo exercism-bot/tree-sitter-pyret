@@ -135,5 +135,219 @@ end
           (prim_expr
             (bool_expr)))))))
 
+=====
+Parenthesised Expression Directly Inside Parentheses
+=====
 
+fun is-letter(c :: String) -> Boolean:
+  (("A" <= c) and (c <= "Z")) or
+  (("a" <= c) and (c <= "z"))
+end
 
+---
+
+(source_file
+  (block
+    (fun_expr
+      (name)
+      (fun_header
+        (args
+          (binding
+            (name_binding
+              (name)
+              (ann
+                (name_ann
+                  (name))))))
+        (return_ann
+          (ann
+            (name_ann
+              (name)))))
+      (block
+        (paren_expr
+          (paren_expr
+            (prim_expr
+              (string_expr
+                (string
+                  (string_content))))
+            (binop)
+            (id_expr
+              (id_expr)))
+          (binop)
+          (paren_expr
+            (id_expr
+              (id_expr))
+            (binop)
+            (prim_expr
+              (string_expr
+                (string
+                  (string_content))))))
+        (binop)
+        (paren_expr
+          (paren_expr
+            (prim_expr
+              (string_expr
+                (string
+                  (string_content))))
+            (binop)
+            (id_expr
+              (id_expr)))
+          (binop)
+          (paren_expr
+            (id_expr
+              (id_expr))
+            (binop)
+            (prim_expr
+              (string_expr
+                (string
+                  (string_content))))))))))
+
+=====
+Parenthesised Expression As A Call Argument
+=====
+
+steps((3 * n) + 1)
+num-floor((i + j) / 2)
+
+---
+
+(source_file
+  (block
+    (app_expr
+      (id_expr
+        (id_expr))
+      (app_args
+        (comma_binops
+          (paren_expr
+            (prim_expr
+              (num_expr
+                (number)))
+            (binop)
+            (id_expr
+              (id_expr)))
+          (binop)
+          (prim_expr
+            (num_expr
+              (number))))))
+    (app_expr
+      (id_expr
+        (id_expr))
+      (app_args
+        (comma_binops
+          (paren_expr
+            (id_expr
+              (id_expr))
+            (binop)
+            (id_expr
+              (id_expr)))
+          (binop)
+          (prim_expr
+            (num_expr
+              (number))))))))
+
+=====
+Tuple Expression At The Start Of A Statement
+=====
+
+fun f(x):
+  y = g(x)
+  {x; y}
+end
+
+---
+
+(source_file
+  (block
+    (fun_expr
+      (name)
+      (fun_header
+        (args
+          (binding
+            (name_binding
+              (name)))))
+      (block
+        (let_expr
+          (toplevel_binding
+            (binding
+              (name_binding
+                (name))))
+          (app_expr
+            (id_expr
+              (id_expr))
+            (app_args
+              (comma_binops
+                (id_expr
+                  (id_expr))))))
+        (tuple_expr
+          (tuple_fields
+            (id_expr
+              (id_expr))
+            (id_expr
+              (id_expr))))))))
+
+=====
+Tuple Binding At The Start Of A Statement
+=====
+
+{a; b} = pair
+
+---
+
+(source_file
+  (block
+    (let_expr
+      (toplevel_binding
+        (binding
+          (tuple_binding
+            (binding
+              (name_binding
+                (name)))
+            (binding
+              (name_binding
+                (name))))))
+      (id_expr
+        (id_expr)))))
+
+=====
+Lambda And Tuple Starting With A Parenthesis After A Brace
+=====
+
+inc = {(n): n + 1}
+t = {(a + b); c}
+
+---
+
+(source_file
+  (block
+    (let_expr
+      (toplevel_binding
+        (binding
+          (name_binding
+            (name))))
+      (lambda_expr
+        (fun_header
+          (args
+            (binding
+              (name_binding
+                (name)))))
+        (block
+          (id_expr
+            (id_expr))
+          (binop)
+          (prim_expr
+            (num_expr
+              (number))))))
+    (let_expr
+      (toplevel_binding
+        (binding
+          (name_binding
+            (name))))
+      (tuple_expr
+        (tuple_fields
+          (paren_expr
+            (id_expr
+              (id_expr))
+            (binop)
+            (id_expr
+              (id_expr)))
+          (id_expr
+            (id_expr)))))))

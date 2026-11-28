@@ -36,7 +36,10 @@ module.exports = grammar({
     //   the `_binop_expr`
     // so we must explore both branches until we meet a ':' or finish the
     // bracket expression
-    [$.bracket_expr, $._binop_expr]
+    [$.bracket_expr, $._binop_expr],
+    // A statement that starts with `{a; b}` can be a tuple expression or the
+    // tuple binding of `{a; b} = ...`, which is only known at the `=`
+    [$.name_binding, $.id_expr],
   ],
 
   extras: $ => [
@@ -53,6 +56,7 @@ module.exports = grammar({
     $.rangle,
     $.lt,
     $.gt,
+    $.lbrace,
     $.error_sentinel
   ],
 
@@ -204,18 +208,18 @@ module.exports = grammar({
     binding: $ => choice($.name_binding, $.tuple_binding),
 
     tuple_binding: $ => seq(
-      "{",
+      alias($.lbrace, "{"),
       repeat(seq($.binding, ";")),
       $.binding,
       optional(";"),
       "}",
       optional(seq("as", $.name_binding)),
     ),
-    name_binding: $ => prec(1, seq(
+    name_binding: $ => seq(
       optional("shadow"),
       $.name,
       optional(seq("::", $.ann)),
-    )),
+    ),
 
     toplevel_binding: $ => $.binding,
     multi_let_expr: $ => seq(
@@ -447,7 +451,7 @@ module.exports = grammar({
         "end",
       ),
       seq(
-        "{",
+        alias($.lbrace, "{"),
         $.fun_header,
         choice("block:", ":"),
         optional($.doc_string),
@@ -490,17 +494,17 @@ module.exports = grammar({
       alias(choice($.rangle, $.gt), ">")
     )),
 
-    tuple_expr: $ => seq("{", $.tuple_fields, "}"),
+    tuple_expr: $ => seq(alias($.lbrace, "{"), $.tuple_fields, "}"),
     tuple_fields: $ => seq(
       $._binop_expr, repeat(seq(";", $._binop_expr)), optional(";")
     ),
 
-    tuple_get_expr: $ => prec.left(seq($._expr, ".", "{", $.number, "}")),
+    tuple_get_expr: $ => prec.left(seq($._expr, ".", alias($.lbrace, "{"), $.number, "}")),
 
 
     obj_expr: $ => choice(
-      seq("{", $.obj_fields, "}"), // TODO: simplify?
-      seq("{", "}")
+      seq(alias($.lbrace, "{"), $.obj_fields, "}"), // TODO: simplify?
+      seq(alias($.lbrace, "{"), "}")
     ),
     obj_fields: $ => seq(
       $.obj_field,
@@ -575,8 +579,8 @@ module.exports = grammar({
 
     get_bang_expr: $ => prec.left(seq($._expr, "!", $.name)),
 
-    extend_expr: $ => prec.left(seq($._expr, ".", "{", $.fields, "}")),
-    update_expr: $ => prec.left(seq($._expr,"!", "{", $.fields, "}")),
+    extend_expr: $ => prec.left(seq($._expr, ".", alias($.lbrace, "{"), $.fields, "}")),
+    update_expr: $ => prec.left(seq($._expr,"!", alias($.lbrace, "{"), $.fields, "}")),
 
     if_expr: $ => seq(
       "if",
@@ -706,11 +710,11 @@ module.exports = grammar({
       seq($.ann_field, repeat(seq(",", $.ann_field)))
     ),
     trailing_comma_ann_field: $ => seq($.comma_ann_field, optional(",")),
-    record_ann: $ => seq("{", optional($.trailing_comma_ann_field), "}"),
+    record_ann: $ => seq(alias($.lbrace, "{"), optional($.trailing_comma_ann_field), "}"),
     ann_field: $ => seq($.name, "::", $.ann),
 
     tuple_ann: $ => seq(
-      "{", $.ann, repeat(seq(";", $.ann)), optional(";"), "}"
+      alias($.lbrace, "{"), $.ann, repeat(seq(";", $.ann)), optional(";"), "}"
     ),
 
     noparen_arrow_ann: $ => seq(optional($.arrow_ann_args), "->", $.ann),
